@@ -1,0 +1,56 @@
+{
+  "best_model": "GradientBoosting",
+  "all_results": {
+    "RandomForest": {
+      "accuracy": 91.5,
+      "auc": 0.9784,
+      "precision": 91.78,
+      "recall": 96.4,
+      "f1": 94.04
+    },
+    "GradientBoosting": {
+      "accuracy": 93.5,
+      "auc": 0.9838,
+      "precision": 95.0,
+      "recall": 95.68,
+      "f1": 95.34
+    },
+    "LogisticRegression": {
+      "accuracy": 86.5,
+      "auc": 0.9118,
+      "precision": 88.89,
+      "recall": 92.09,
+      "f1": 90.46
+    }
+  },
+  "feature_importance": {
+    "age": 0.2786,
+    "sex": 0.0002,
+    "chest_pain": 0.1614,
+    "blood_pressure": 0.1431,
+    "cholesterol": 0.1715,
+    "fasting_blood_sugar": 0.0001,
+    "resting_ecg": 0.0009,
+    "max_heart_rate": 0.0103,
+    "exercise_angina": 0.1431,
+    "st_depression": 0.0901,
+    "st_slope": 0.0002,
+    "vessels": 0.0,
+    "thal": 0.0004
+  },
+  "features": [
+    "age",
+    "sex",
+    "chest_pain",
+    "blood_pressure",
+    "cholesterol",
+    "fasting_blood_sugar",
+    "resting_ecg",
+    "max_heart_rate",
+    "exercise_angina",
+    "st_depression",
+    "st_slope",
+    "vessels",
+    "thal"
+  ]
+}

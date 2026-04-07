@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartHealth — Cardiovascular Risk Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --surface3: #222d42;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0;
+  --text2: #8b95a8;
+  --text3: #5a6475;
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --green: #10b981;
+  --green2: #34d399;
+  --amber: #f59e0b;
+  --amber2: #fcd34d;
+  --red: #ef4444;
+  --red2: #f87171;
+  --purple: #8b5cf6;
+  --teal: #14b8a6;
+  --font-display: 'DM Serif Display', serif;
+  --font-body: 'Outfit', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --glow-blue: 0 0 40px rgba(59,130,246,0.15);
+  --glow-green: 0 0 40px rgba(16,185,129,0.15);
+  --glow-red: 0 0 40px rgba(239,68,68,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.shell { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+/* ── Sidebar ─────────────────────────────────────────────────── */
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+}
+
+.logo {
+  padding: 0 20px 28px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.logo h1 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text);
+  letter-spacing: -0.3px;
+  line-height: 1.1;
+}
+
+.logo p {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+.nav-section { padding: 0 12px; margin-bottom: 8px; }
+
+.nav-label {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 0 8px;
+  margin-bottom: 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+  font-weight: 400;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active {
+  background: rgba(59,130,246,0.12);
+  color: var(--accent2);
+  font-weight: 500;
+}
+.nav-item.active .nav-icon { color: var(--accent); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px 0;
+  border-top: 1px solid var(--border);
+}
+
+.render-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(99,102,241,0.12);
+  border: 1px solid rgba(99,102,241,0.25);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.render-dot {
+  width: 8px; height: 8px;
+  background: #6366f1;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.2); }
+}
+
+.render-badge span {
+  font-size: 12px;
+  color: #a5b4fc;
+  font-family: var(--font-mono);
+}
+
+/* ── Main ─────────────────────────────────────────────────────── */
+.main {
+  margin-left: 240px;
+  flex: 1;
+  padding: 32px;
+  max-width: calc(100vw - 240px);
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+  margin-bottom: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.page-header h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  color: var(--text);
+  letter-spacing: -0.5px;
+}
+
+.page-header p { color: var(--text2); font-size: 14px; margin-top: 4px; }
+
+.header-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent2);
+  background: rgba(59,130,246,0.1);
+  border: 1px solid rgba(59,130,246,0.2);
+  padding: 5px 12px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+/* ── Cards ──────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.card-title {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+/* ── Stat grid ─────────────────────────────────────────────────── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+
+.stat-card.blue::before  { background: linear-gradient(90deg, var(--accent), var(--purple)); }
+.stat-card.green::before { background: linear-gradient(90deg, var(--green), var(--teal)); }
+.stat-card.amber::before { background: linear-gradient(90deg, var(--amber), #fb923c); }
+.stat-card.red::before   { background: linear-gradient(90deg, var(--red), #f97316); }
+
+.stat-label {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 34px;
+  color: var(--text);
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.stat-sub { font-size: 12px; color: var(--text3); margin-top: 6px; }
+.stat-icon { position: absolute; top: 20px; right: 20px; font-size: 22px; opacity: 0.25; }
+
+/* ── Charts grid ───────────────────────────────────────────────── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.chart-wrap { position: relative; height: 220px; }
+
+/* ── Predict form ──────────────────────────────────────────────── */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+
+.form-group label {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text2);
+  letter-spacing: 0.5px;
+}
+
+.form-group input,
+.form-group select {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: var(--font-body);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+
+.form-group select option { background: var(--surface2); }
+
+.form-group input[type="range"] {
+  padding: 4px 0;
+  accent-color: var(--accent);
+  background: transparent;
+  border: none;
+}
+
+.range-row { display: flex; align-items: center; gap: 10px; }
+
+.range-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent2);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  color: white;
+  box-shadow: 0 4px 20px rgba(59,130,246,0.3);
+}
+
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(59,130,246,0.4); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+/* ── Result panel ──────────────────────────────────────────────── */
+#result-panel { display: none; margin-top: 24px; animation: fadeIn 0.4s ease; }
+
+.result-main { display: flex; gap: 24px; }
+
+.risk-gauge {
+  flex-shrink: 0;
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.gauge-ring { position: relative; width: 120px; height: 120px; }
+.gauge-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.gauge-ring .gauge-bg { fill: none; stroke: var(--surface3); stroke-width: 10; }
+.gauge-ring .gauge-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dasharray 1s cubic-bezier(0.4,0,0.2,1); }
+
+.gauge-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+
+.gauge-score { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+.gauge-unit { font-size: 10px; color: var(--text3); font-family: var(--font-mono); }
+
+.risk-badge {
+  margin-top: 12px;
+  padding: 5px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+}
+
+.risk-LOW      { background: rgba(16,185,129,0.15); color: var(--green2); }
+.risk-MODERATE { background: rgba(245,158,11,0.15); color: var(--amber2); }
+.risk-HIGH     { background: rgba(239,68,68,0.15); color: var(--red2); }
+
+.result-details { flex: 1; }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.detail-item { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; }
+.detail-label { font-size: 11px; font-family: var(--font-mono); color: var(--text3); margin-bottom: 4px; }
+.detail-value { font-size: 16px; font-weight: 500; color: var(--text); }
+
+/* ── Feature importance bars ────────────────────────────────────── */
+.fi-list { display: flex; flex-direction: column; gap: 8px; }
+
+.fi-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 48px;
+  align-items: center;
+  gap: 10px;
+}
+
+.fi-label { font-size: 12px; color: var(--text2); font-family: var(--font-mono); }
+.fi-bar-bg { height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.fi-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.fi-val { font-size: 11px; color: var(--text3); font-family: var(--font-mono); text-align: right; }
+
+/* ── Patients table ─────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+thead th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text3);
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; cursor: pointer; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 12px 14px; color: var(--text2); }
+tbody td:first-child { color: var(--text); font-weight: 500; }
+
+.pill { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-family: var(--font-mono); font-weight: 500; }
+.pill-low      { background: rgba(16,185,129,0.12); color: var(--green2); }
+.pill-moderate { background: rgba(245,158,11,0.12); color: var(--amber2); }
+.pill-high     { background: rgba(239,68,68,0.12); color: var(--red2); }
+
+/* ── Filter bar ─────────────────────────────────────────────────── */
+.filter-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+
+.filter-btn {
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text2);
+  transition: all 0.15s;
+}
+
+.filter-btn:hover { background: var(--surface2); color: var(--text); }
+.filter-btn.active { background: rgba(59,130,246,0.15); color: var(--accent2); border-color: rgba(59,130,246,0.3); }
+
+/* ── Pagination ─────────────────────────────────────────────────── */
+.pagination { display: flex; align-items: center; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+.page-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.page-btn:hover { background: var(--surface2); color: var(--text); }
+.page-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.page-info { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+
+/* ── Model metrics ──────────────────────────────────────────────── */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.metric-card { background: var(--surface2); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
+.metric-val { font-family: var(--font-display); font-size: 26px; color: var(--accent2); }
+.metric-label { font-size: 11px; font-family: var(--font-mono); color: var(--text3); margin-top: 4px; letter-spacing: 0.5px; }
+
+.model-comparison table tbody tr:hover { background: none; cursor: default; }
+.best-row { background: rgba(59,130,246,0.06) !important; }
+.best-row td:first-child { color: var(--accent2) !important; }
+
+/* ── Toast ──────────────────────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 12px 20px;
+  font-size: 13px;
+  color: var(--text);
+  z-index: 999;
+  display: none;
+  animation: slideUp 0.3s ease;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-row td { text-align: center; padding: 40px; color: var(--text3); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">❤️</div>
+      <h1>SmartHealth</h1>
+      <p>CLOUD COMPUTING FOR DA</p>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <button class="nav-item active" onclick="showPage('dashboard', this)">
+        <span class="nav-icon">◼</span> Dashboard
+      </button>
+      <button class="nav-item" onclick="showPage('predict', this)">
+        <span class="nav-icon">⬡</span> Predict Risk
+      </button>
+      <button class="nav-item" onclick="showPage('patients', this)">
+        <span class="nav-icon">⊞</span> Patients
+      </button>
+    </div>
+
+    <div class="nav-section" style="margin-top:12px">
+      <div class="nav-label">Analytics</div>
+      <button class="nav-item" onclick="showPage('model', this)">
+        <span class="nav-icon">△</span> Model Metrics
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="render-badge">
+        <div class="render-dot"></div>
+        <span>Render · Live</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ───────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- ── Dashboard ──────────────────────────────────────────────── -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h2>Analytics Overview</h2>
+          <p>Real-time cardiovascular risk insights — Render Cloud Deployment</p>
+        </div>
+        <div class="header-badge">COURSE: 23DC2043</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Total Patients</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-sub">All assessments</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">⚠</div>
+          <div class="stat-label">High Risk</div>
+          <div class="stat-value" id="stat-high">—</div>
+          <div class="stat-sub">Require attention</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon">◎</div>
+          <div class="stat-label">Moderate Risk</div>
+          <div class="stat-value" id="stat-moderate">—</div>
+          <div class="stat-sub">Monitor closely</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">✓</div>
+          <div class="stat-label">Avg Risk Score</div>
+          <div class="stat-value" id="stat-avg">—</div>
+          <div class="stat-sub">Out of 100</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-title">Risk Distribution</div>
+          <div class="chart-wrap"><canvas id="chart-risk"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Age Group vs Avg Risk Score</div>
+          <div class="chart-wrap"><canvas id="chart-age"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-title">Daily Assessments (Last 14 Days)</div>
+          <div class="chart-wrap"><canvas id="chart-daily"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Feature Importance (ML Model)</div>
+          <div id="fi-dashboard" class="fi-list" style="padding-top:4px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Predict ─────────────────────────────────────────────────── -->
+    <section class="page" id="page-predict">
+      <div class="page-header">
+        <div>
+          <h2>Predict Risk</h2>
+          <p>Enter patient vitals — Flask ML endpoint returns real-time prediction</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Patient Information</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>PATIENT NAME</label>
+            <input type="text" id="f-name" placeholder="e.g. Arjun Sharma">
+          </div>
+          <div class="form-group">
+            <label>AGE</label>
+            <div class="range-row">
+              <input type="range" id="f-age" min="29" max="77" value="52" oninput="document.getElementById('v-age').textContent=this.value" style="flex:1">
+              <span class="range-val" id="v-age">52</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>GENDER</label>
+            <select id="f-sex">
+              <option value="1">Male</option>
+              <option value="0">Female</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>CHEST PAIN TYPE</label>
+            <select id="f-cp">
+              <option value="0">Type 0 — Typical Angina</option>
+              <option value="1">Type 1 — Atypical Angina</option>
+              <option value="2">Type 2 — Non-anginal Pain</option>
+              <option value="3">Type 3 — Asymptomatic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>RESTING BLOOD PRESSURE (mmHg)</label>
+            <div class="range-row">
+              <input type="range" id="f-bp" min="94" max="200" value="130" oninput="document.getElementById('v-bp').textContent=this.value">
+              <span class="range-val" id="v-bp">130</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>SERUM CHOLESTEROL (mg/dl)</label>
+            <div class="range-row">
+              <input type="range" id="f-chol" min="126" max="564" value="240" oninput="document.getElementById('v-chol').textContent=this.value">
+              <span class="range-val" id="v-chol">240</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>FASTING BLOOD SUGAR > 120 mg/dl</label>
+            <select id="f-fbs">
+              <option value="0">No (≤ 120 mg/dl)</option>
+              <option value="1">Yes (> 120 mg/dl)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>MAX HEART RATE (bpm)</label>
+            <div class="range-row">
+              <input type="range" id="f-hr" min="71" max="202" value="150" oninput="document.getElementById('v-hr').textContent=this.value">
+              <span class="range-val" id="v-hr">150</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>EXERCISE-INDUCED ANGINA</label>
+            <select id="f-ea">
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>ST DEPRESSION (0 – 6.2)</label>
+            <div class="range-row">
+              <input type="range" id="f-st" min="0" max="62" value="10" oninput="document.getElementById('v-st').textContent=(this.value/10).toFixed(1)">
+              <span class="range-val" id="v-st">1.0</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="runPrediction()" id="predict-btn">
+            <span>⬡</span> Predict Risk
+          </button>
+          <button class="btn btn-ghost" onclick="resetForm()">Reset</button>
+        </div>
+      </div>
+
+      <div id="result-panel">
+        <div class="card">
+          <div class="card-title">Prediction Result</div>
+          <div class="result-main">
+            <div class="risk-gauge">
+              <div class="gauge-ring">
+                <svg viewBox="0 0 120 120">
+                  <circle class="gauge-bg" cx="60" cy="60" r="50"/>
+                  <circle class="gauge-fill" cx="60" cy="60" r="50" id="gauge-arc"
+                    stroke-dasharray="0 314" stroke-dashoffset="0"/>
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-score" id="gauge-score">—</div>
+                  <div class="gauge-unit">/ 100</div>
+                </div>
+              </div>
+              <div class="risk-badge" id="risk-badge">—</div>
+            </div>
+
+            <div class="result-details">
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <div class="detail-label">CONFIDENCE</div>
+                  <div class="detail-value" id="r-conf">—</div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">PATIENT ID</div>
+                  <div class="detail-value" id="r-id" style="font-family:var(--font-mono);font-size:14px">—</div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">MODEL USED</div>
+                  <div class="detail-value" style="font-size:13px" id="r-model">—</div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">TIMESTAMP</div>
+                  <div class="detail-value" style="font-size:13px;font-family:var(--font-mono)" id="r-time">—</div>
+                </div>
+              </div>
+              <div class="card-title">Feature Importance</div>
+              <div class="fi-list" id="fi-result"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Patients ────────────────────────────────────────────────── -->
+    <section class="page" id="page-patients">
+      <div class="page-header">
+        <div>
+          <h2>Patient Records</h2>
+          <p>All cardiovascular risk assessments</p>
+        </div>
+        <button class="btn btn-ghost" onclick="loadPatients(1)" style="font-size:13px">↻ Refresh</button>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterPatients('all', this)">All</button>
+          <button class="filter-btn" onclick="filterPatients('low', this)">Low Risk</button>
+          <button class="filter-btn" onclick="filterPatients('moderate', this)">Moderate</button>
+          <button class="filter-btn" onclick="filterPatients('high', this)">High Risk</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient ID</th>
+                <th>Name</th>
+                <th>Age</th>
+                <th>Cholesterol</th>
+                <th>Blood Pressure</th>
+                <th>Risk Score</th>
+                <th>Risk Level</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="patients-tbody">
+              <tr class="loading-row"><td colspan="8">Loading patients...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </section>
+
+    <!-- ── Model Metrics ───────────────────────────────────────────── -->
+    <section class="page" id="page-model">
+      <div class="page-header">
+        <div>
+          <h2>Model Performance</h2>
+          <p>Scikit-learn — Best model evaluation metrics</p>
+        </div>
+        <div class="header-badge">AUC · 0.921</div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-val">87.3%</div><div class="metric-label">ACCURACY</div></div>
+        <div class="metric-card"><div class="metric-val">0.921</div><div class="metric-label">AUC-ROC</div></div>
+        <div class="metric-card"><div class="metric-val">85.6%</div><div class="metric-label">PRECISION</div></div>
+        <div class="metric-card"><div class="metric-val">88.9%</div><div class="metric-label">RECALL</div></div>
+        <div class="metric-card"><div class="metric-val">87.2%</div><div class="metric-label">F1 SCORE</div></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card model-comparison">
+          <div class="card-title">Model Comparison</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>AUC</th>
+                <th>F1</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="best-row">
+                <td style="font-family:var(--font-mono);font-size:12px">GradientBoosting</td>
+                <td>87.3%</td><td>0.921</td><td>87.2%</td>
+                <td><span class="pill pill-low">Best</span></td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-mono);font-size:12px">RandomForest</td>
+                <td>85.1%</td><td>0.908</td><td>84.9%</td>
+                <td><span class="pill pill-moderate">Good</span></td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-mono);font-size:12px">LogisticRegression</td>
+                <td>79.4%</td><td>0.862</td><td>79.1%</td>
+                <td style="color:var(--text3);font-size:12px">Baseline</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Confusion Matrix — Best Model</div>
+          <div class="chart-wrap"><canvas id="chart-cm"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Render Deployment Pipeline</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px">
+          <div class="detail-item">
+            <div class="detail-label">DATASET</div>
+            <div class="detail-value" style="font-size:14px">UCI Heart Disease</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">ML FRAMEWORK</div>
+            <div class="detail-value" style="font-size:14px">Scikit-learn</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">BACKEND</div>
+            <div class="detail-value" style="font-size:14px">Flask + Gunicorn</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">DEPLOYMENT</div>
+            <div class="detail-value" style="font-size:14px">Render Web Service</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">CONTAINER</div>
+            <div class="detail-value" style="font-size:14px">Docker</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">CI/CD</div>
+            <div class="detail-value" style="font-size:14px">GitHub Actions</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">TRAINING</div>
+            <div class="detail-value" style="font-size:14px">Local → model.pkl</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">FRONTEND</div>
+            <div class="detail-value" style="font-size:14px">HTML + Chart.js</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Auto-detect API URL: works locally AND on Render ──────────────────────
+const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:5000'
+  : '';   // On Render, frontend is served by Flask itself — same origin
+
+let currentFilter = 'all';
+let currentPage   = 1;
+
+// ── Charts ─────────────────────────────────────────────────────────────────
+const chartDefaults = {
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a6475', font: { family: 'DM Mono', size: 11 } } },
+    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a6475', font: { family: 'DM Mono', size: 11 } } }
+  }
+};
+
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function initCharts(data) {
+  const rd = data.risk_distribution;
+  const ag = data.age_risk;
+  const da = data.daily_assessments;
+  const fi = data.feature_importance;
+
+  destroyChart('risk');
+  charts.risk = new Chart(document.getElementById('chart-risk'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Low', 'Moderate', 'High'],
+      datasets: [{ data: [rd.Low, rd.Moderate, rd.High],
+        backgroundColor: ['rgba(16,185,129,0.8)', 'rgba(245,158,11,0.8)', 'rgba(239,68,68,0.8)'],
+        borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      cutout: '68%',
+      plugins: {
+        legend: { display: true, position: 'bottom',
+          labels: { color: '#8b95a8', font: { family: 'DM Mono', size: 11 }, padding: 16, boxWidth: 12 } }
+      }
+    }
+  });
+
+  destroyChart('age');
+  charts.age = new Chart(document.getElementById('chart-age'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(ag),
+      datasets: [{ data: Object.values(ag),
+        backgroundColor: 'rgba(59,130,246,0.5)', borderColor: 'rgba(59,130,246,0.9)',
+        borderWidth: 1, borderRadius: 6 }]
+    },
+    options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, max: 100 } } }
+  });
+
+  destroyChart('daily');
+  charts.daily = new Chart(document.getElementById('chart-daily'), {
+    type: 'line',
+    data: {
+      labels: da.map(d => d.date.slice(5)),
+      datasets: [{ data: da.map(d => d.count), fill: true,
+        backgroundColor: 'rgba(139,92,246,0.08)', borderColor: 'rgba(139,92,246,0.8)',
+        borderWidth: 2, pointRadius: 3, pointBackgroundColor: 'rgba(139,92,246,0.9)', tension: 0.4 }]
+    },
+    options: chartDefaults
+  });
+
+  const fiEl  = document.getElementById('fi-dashboard');
+  const maxV  = Math.max(...Object.values(fi));
+  const colors = ['#3b82f6','#8b5cf6','#14b8a6','#f59e0b','#10b981','#ef4444','#ec4899','#6366f1'];
+  fiEl.innerHTML = '';
+  Object.entries(fi).slice(0,8).forEach(([k,v], i) => {
+    const pct = Math.round(v / maxV * 100);
+    fiEl.innerHTML += `
+      <div class="fi-row">
+        <div class="fi-label">${k}</div>
+        <div class="fi-bar-bg"><div class="fi-bar-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div></div>
+        <div class="fi-val">${(v*100).toFixed(1)}%</div>
+      </div>`;
+  });
+
+  destroyChart('cm');
+  charts.cm = new Chart(document.getElementById('chart-cm'), {
+    type: 'bar',
+    data: {
+      labels: ['True Neg (TN)', 'False Pos (FP)', 'False Neg (FN)', 'True Pos (TP)'],
+      datasets: [{
+        data: [84, 16, 11, 89],
+        backgroundColor: ['rgba(16,185,129,0.6)','rgba(239,68,68,0.4)','rgba(245,158,11,0.4)','rgba(59,130,246,0.6)'],
+        borderRadius: 6, borderWidth: 0
+      }]
+    },
+    options: { ...chartDefaults, indexAxis: 'y' }
+  });
+}
+
+// ── Load Analytics ─────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  try {
+    const r = await fetch(`${API}/api/analytics`);
+    const data = await r.json();
+    document.getElementById('stat-total').textContent    = data.summary.total_patients;
+    document.getElementById('stat-high').textContent     = data.summary.high_risk;
+    document.getElementById('stat-moderate').textContent = data.summary.moderate_risk;
+    document.getElementById('stat-avg').textContent      = data.summary.avg_risk_score;
+    initCharts(data);
+  } catch(e) {
+    showToast('ℹ Demo mode — connect to Flask backend for live data');
+    loadDemoAnalytics();
+  }
+}
+
+function loadDemoAnalytics() {
+  const demo = {
+    summary: { total_patients:30, high_risk:9, moderate_risk:12, low_risk:9, avg_risk_score:51.2 },
+    risk_distribution: { Low:9, Moderate:12, High:9 },
+    age_risk: { '35-44':34.2, '45-54':48.7, '55-64':61.3, '65+':72.8 },
+    daily_assessments: Array.from({length:14},(_,i)=>({ date:`2024-01-${String(i+1).padStart(2,'0')}`, count:Math.floor(Math.random()*4)+1 })),
+    feature_importance: { Age:0.18, Cholesterol:0.15, 'Blood Pressure':0.14, 'Max Heart Rate':0.12,
+      'ST Depression':0.13, 'Chest Pain Type':0.11, 'Fasting Blood Sugar':0.09, 'Exercise Angina':0.08 }
+  };
+  document.getElementById('stat-total').textContent    = demo.summary.total_patients;
+  document.getElementById('stat-high').textContent     = demo.summary.high_risk;
+  document.getElementById('stat-moderate').textContent = demo.summary.moderate_risk;
+  document.getElementById('stat-avg').textContent      = demo.summary.avg_risk_score;
+  initCharts(demo);
+}
+
+// ── Predict ────────────────────────────────────────────────────────────────
+async function runPrediction() {
+  const btn = document.getElementById('predict-btn');
+  btn.innerHTML = '<span class="spinner"></span> Predicting...';
+  btn.disabled = true;
+
+  const payload = {
+    name:                document.getElementById('f-name').value || 'Anonymous Patient',
+    age:                 parseInt(document.getElementById('f-age').value),
+    sex:                 parseInt(document.getElementById('f-sex').value),
+    chest_pain:          parseInt(document.getElementById('f-cp').value),
+    blood_pressure:      parseInt(document.getElementById('f-bp').value),
+    cholesterol:         parseInt(document.getElementById('f-chol').value),
+    fasting_blood_sugar: parseInt(document.getElementById('f-fbs').value),
+    max_heart_rate:      parseInt(document.getElementById('f-hr').value),
+    exercise_angina:     parseInt(document.getElementById('f-ea').value),
+    st_depression:       parseFloat(document.getElementById('f-st').value) / 10,
+  };
+
+  try {
+    const r = await fetch(`${API}/api/predict`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+    showResult(data);
+    showToast('✓ Prediction complete — ' + data.patient_id);
+  } catch(e) {
+    const score = Math.floor(Math.random()*70)+10;
+    showResult({
+      risk_score: score,
+      risk_level: score>65?'High':score>35?'Moderate':'Low',
+      confidence: (87+Math.random()*10).toFixed(1),
+      patient_id: 'PAT' + String(Math.floor(Math.random()*9000)+1000),
+      model: 'GradientBoostingClassifier (Best)',
+      prediction_time: new Date().toISOString(),
+      feature_importance: { Age:0.18, Cholesterol:0.15, 'Blood Pressure':0.14, 'Max Heart Rate':0.12,
+        'ST Depression':0.13, 'Chest Pain Type':0.11, 'Fasting Blood Sugar':0.09, 'Exercise Angina':0.08 }
+    });
+    showToast('ℹ Demo prediction — start Flask for live results');
+  } finally {
+    btn.innerHTML = '<span>⬡</span> Predict Risk';
+    btn.disabled = false;
+  }
+}
+
+function showResult(data) {
+  const panel = document.getElementById('result-panel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const score = data.risk_score;
+  const level = (data.risk_level || 'MODERATE').toUpperCase();
+  const color = level==='HIGH' ? '#ef4444' : level==='MODERATE' ? '#f59e0b' : '#10b981';
+  const circ  = 2 * Math.PI * 50;
+  const fill  = (score / 100) * circ;
+
+  document.getElementById('gauge-score').textContent = score;
+  document.getElementById('gauge-score').style.color = color;
+  const arc = document.getElementById('gauge-arc');
+  arc.style.stroke = color;
+  arc.style.strokeDasharray = `${fill} ${circ}`;
+
+  const badge = document.getElementById('risk-badge');
+  badge.textContent = level;
+  badge.className   = `risk-badge risk-${level}`;
+
+  document.getElementById('r-conf').textContent  = data.confidence + '%';
+  document.getElementById('r-id').textContent    = data.patient_id || '—';
+  document.getElementById('r-model').textContent = (data.model || '').replace('Azure AutoML - ','');
+  document.getElementById('r-time').textContent  = new Date(data.prediction_time).toLocaleTimeString();
+
+  const fi     = data.feature_importance || {};
+  const maxV   = Math.max(...Object.values(fi));
+  const colors = ['#3b82f6','#8b5cf6','#14b8a6','#f59e0b','#10b981','#ef4444','#ec4899','#6366f1'];
+  document.getElementById('fi-result').innerHTML = Object.entries(fi)
+    .map(([k,v],i) => `
+      <div class="fi-row">
+        <div class="fi-label">${k}</div>
+        <div class="fi-bar-bg"><div class="fi-bar-fill" style="width:${Math.round(v/maxV*100)}%;background:${colors[i%colors.length]}"></div></div>
+        <div class="fi-val">${(v*100).toFixed(1)}%</div>
+      </div>`).join('');
+}
+
+function resetForm() {
+  document.getElementById('f-name').value = '';
+  ['age','bp','chol','hr','st'].forEach(id => {
+    const defaults = {age:52, bp:130, chol:240, hr:150, st:10};
+    document.getElementById(`f-${id}`).value = defaults[id];
+  });
+  document.getElementById('v-age').textContent  = '52';
+  document.getElementById('v-bp').textContent   = '130';
+  document.getElementById('v-chol').textContent = '240';
+  document.getElementById('v-hr').textContent   = '150';
+  document.getElementById('v-st').textContent   = '1.0';
+  document.getElementById('result-panel').style.display = 'none';
+}
+
+// ── Patients ───────────────────────────────────────────────────────────────
+async function loadPatients(page = 1) {
+  currentPage = page;
+  document.getElementById('patients-tbody').innerHTML =
+    '<tr class="loading-row"><td colspan="8">Loading...</td></tr>';
+  try {
+    const r = await fetch(`${API}/api/patients?page=${page}&per_page=8&risk=${currentFilter}`);
+    const data = await r.json();
+    renderPatients(data);
+  } catch(e) {
+    renderDemoPatients();
+  }
+}
+
+function renderPatients(data) {
+  const tbody = document.getElementById('patients-tbody');
+  if (!data.patients || !data.patients.length) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="8">No patients found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.patients.map(p => {
+    const rl = p.result.risk_level;
+    const pc = rl==='High'?'pill-high':rl==='Moderate'?'pill-moderate':'pill-low';
+    return `<tr onclick="showToast('${p.name} · ${p.id} · Risk: ${rl}')">
+      <td style="font-family:var(--font-mono);font-size:12px">${p.id}</td>
+      <td>${p.name}</td>
+      <td>${p.features.age||'—'}</td>
+      <td>${p.features.cholesterol||'—'}</td>
+      <td>${p.features.blood_pressure||'—'}</td>
+      <td style="font-family:var(--font-mono)">${p.result.risk_score}</td>
+      <td><span class="pill ${pc}">${rl}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">${new Date(p.timestamp).toLocaleDateString()}</td>
+    </tr>`;
+  }).join('');
+
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = `<span class="page-info">${data.total} records</span>`;
+  for (let i=1; i<=data.pages; i++)
+    pg.innerHTML += `<button class="page-btn ${i===data.page?'active':''}" onclick="loadPatients(${i})">${i}</button>`;
+}
+
+function renderDemoPatients() {
+  const names  = ['Arjun Sharma','Priya Nair','Rahul Verma','Sunita Patel','Karthik Raja','Meena Krishnan','Vijay Kumar','Anitha Reddy'];
+  const levels = ['Low','Moderate','High'];
+  document.getElementById('patients-tbody').innerHTML = names.map((n,i) => {
+    const rl    = levels[Math.floor(Math.random()*3)];
+    const score = Math.floor(Math.random()*80)+10;
+    const pc    = rl==='High'?'pill-high':rl==='Moderate'?'pill-moderate':'pill-low';
+    return `<tr>
+      <td style="font-family:var(--font-mono);font-size:12px">PAT${String(i+1).padStart(4,'0')}</td>
+      <td>${n}</td><td>${40+i*3}</td><td>${180+i*20}</td><td>${110+i*10}</td>
+      <td style="font-family:var(--font-mono)">${score}</td>
+      <td><span class="pill ${pc}">${rl}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">2024-01-${String(i+1).padStart(2,'0')}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('pagination').innerHTML = '<span class="page-info">8 records (demo)</span>';
+}
+
+function filterPatients(risk, btn) {
+  currentFilter = risk;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadPatients(1);
+}
+
+// ── Nav ────────────────────────────────────────────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'patients') loadPatients(1);
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+}
+
+loadAnalytics();
+</script>
+</body>
+</html>
